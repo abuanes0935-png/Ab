@@ -1,5 +1,15 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  getAuth,
+  GoogleAuthProvider,
+  initializeAuth,
+  inMemoryPersistence,
+  indexedDBLocalPersistence,
+  signInWithPopup,
+  signOut,
+  type Auth,
+} from 'firebase/auth';
 import {
   doc,
   getDocFromServer,
@@ -28,8 +38,25 @@ function createFirestore(): Firestore {
   }
 }
 
+function createAuth(): Auth {
+  if (typeof window === 'undefined') {
+    return getAuth(app);
+  }
+  try {
+    return initializeAuth(app, {
+      persistence: [
+        indexedDBLocalPersistence,
+        browserLocalPersistence,
+        inMemoryPersistence,
+      ],
+    });
+  } catch {
+    return getAuth(app);
+  }
+}
+
 export const db = createFirestore();
-export const auth = getAuth(app);
+export const auth = createAuth();
 export const googleAuthProvider = new GoogleAuthProvider();
 
 export const signInWithGoogle = () => signInWithPopup(auth, googleAuthProvider);

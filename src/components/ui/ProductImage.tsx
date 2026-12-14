@@ -21,9 +21,11 @@ export const ProductImage: React.FC<ProductImageProps> = ({ src, alt, className 
     );
   }
 
+  const resolvedSrc = src.startsWith('/src/') ? `.${src}` : src;
+
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

@@ -228,24 +228,45 @@ export const ShopStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      try {
-        setFirebaseUser(user);
-        if (user) {
-          setPersistenceMode('firebase');
-          setIsAuthenticated(true);
-          setCurrentPage((prev) => (prev === 'login' ? 'dashboard' : prev));
-          await loadCloudWorkspace(user);
-        } else {
-          setPersistenceMode('demo');
-        }
-      } catch (error) {
-        console.error('Failed to load cloud workspace:', error);
-      } finally {
+    let settled = false;
+    const fallbackTimer = window.setTimeout(() => {
+      if (!settled) {
         setAuthReady(true);
       }
-    });
-    return unsubscribe;
+    }, 2500);
+
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      async (user) => {
+        settled = true;
+        window.clearTimeout(fallbackTimer);
+        setAuthReady(true);
+        try {
+          setFirebaseUser(user);
+          if (user) {
+            setPersistenceMode('firebase');
+            setIsAuthenticated(true);
+            setCurrentPage((prev) => (prev === 'login' ? 'dashboard' : prev));
+            await loadCloudWorkspace(user);
+          } else {
+            setPersistenceMode('demo');
+          }
+        } catch (error) {
+          console.error('Failed to load cloud workspace:', error);
+        }
+      },
+      (error) => {
+        settled = true;
+        window.clearTimeout(fallbackTimer);
+        console.error('Auth listener error:', error);
+        setPersistenceMode('demo');
+        setAuthReady(true);
+      }
+    );
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsubscribe();
+    };
   }, []);
 
   const activeUser = useMemo<AppUser>(() => {
