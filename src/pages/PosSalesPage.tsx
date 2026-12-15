@@ -33,6 +33,7 @@ export const PosSalesPage: React.FC = () => {
   const [imeiPickerProduct, setImeiPickerProduct] = useState<Product | null>(null);
   const [saleNotice, setSaleNotice] = useState<string | null>(null);
   const [saleError, setSaleError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const visibleProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -119,8 +120,10 @@ export const PosSalesPage: React.FC = () => {
   };
 
   const handleCheckout = async () => {
+    if (isSubmitting || cart.length === 0) return;
     setSaleError(null);
     setSaleNotice(null);
+    setIsSubmitting(true);
     const branchId = activeBranchId === 'all' ? branches[0]?.id ?? 'branch-main' : activeBranchId;
     try {
       const res = await completeSale({
@@ -144,6 +147,8 @@ export const PosSalesPage: React.FC = () => {
       setSaleNotice(`${res.sale?.invoiceNumber}: ${pt.saleCompleted}`);
     } catch (err) {
       setSaleError(err instanceof Error ? err.message : 'Could not complete sale.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -367,11 +372,11 @@ export const PosSalesPage: React.FC = () => {
 
             <button
               type="button"
-              disabled={cart.length === 0}
+              disabled={cart.length === 0 || isSubmitting}
               onClick={handleCheckout}
               className="min-h-[44px] w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
             >
-              {pt.completeSale}
+              {isSubmitting ? (language === 'am' ? 'በማስቀመጥ ላይ...' : 'Processing...') : pt.completeSale}
             </button>
           </div>
         </div>

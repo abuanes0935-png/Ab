@@ -568,14 +568,22 @@ export async function createSaleAtomic(
         }
       }
 
-      // Write phase
-      for (const item of sale.items) {
-        if (item.imeiUnitId) {
-          tx.update(doc(db, 'imei_units', item.imeiUnitId), {
-            status: 'sold',
-            saleId,
-          });
+      const imeiUnitIds = Array.from(
+        new Set(sale.items.map((item) => item.imeiUnitId).filter((id): id is string => Boolean(id)))
+      );
+      for (const unitId of imeiUnitIds) {
+        const unitSnap = await tx.get(doc(db, 'imei_units', unitId));
+        if (!unitSnap.exists() || (unitSnap.data() as ImeiUnit).status !== 'in_stock') {
+          throw new Error('Selected IMEI unit is no longer available in stock.');
         }
+      }
+
+      // Write phase
+      for (const unitId of imeiUnitIds) {
+        tx.update(doc(db, 'imei_units', unitId), {
+          status: 'sold',
+          saleId,
+        });
       }
 
       for (const [productId, nextQty] of productSnapshots.entries()) {
